@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhysicsLab</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="pro.css">
+<style>#tabs{scrollbar-width:thin;scrollbar-color:#3a4a7a transparent}#tabs::-webkit-scrollbar{height:8px}#tabs::-webkit-scrollbar-track{background:transparent}#tabs::-webkit-scrollbar-thumb{background:#3a4a7a;border-radius:8px}#tabs::-webkit-scrollbar-button{display:none}</style>
+<script>
+/* shows a red note at the bottom-left if a script or file fails to load or crashes */
+addEventListener("error", e => { const t = e.target, u = t && (t.src || t.href), m = u ? "Could not load " + String(u).split("/").slice(-2).join("/") : "Script error in " + String(e.filename).split("/").pop() + " line " + e.lineno + ": " + e.message;
+  const b = document.createElement("div"); b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:999;background:#c63d28;color:#fff;padding:6px 10px;border-radius:8px;font:12px system-ui;max-width:90vw"; b.textContent = m; (document.body || document.documentElement).append(b); }, true);
+</script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>PhysicsLab</h1><p>Predict first, then test it. Eighteen advanced physics labs, a quiz and a progress tracker.</p></div>
+    <div id="hud"></div>
+  </header>
+  <nav id="tabs" role="tablist" aria-label="Labs"></nav>
+  <main id="view">Loading…</main>
+  <footer>PhysicsLab · Progress is saved on this device · ← → switch labs · Enter tests your guess</footer>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+<script src="data.js"></script>
+<script src="auth.js"></script>
+<script src="labs2.js"></script>
+<script src="labs3.js"></script>
+<script src="app.js"></script>
+<script src="extras.js"></script>
+<script src="pro.js"></script>
+<script src="bgfx.js"></script>
+<script src="more.js"></script>
+<script src="anim.js"></script>
+<script src="tour.js"></script>
+<script>
+/* safety net: if extras.js is missing, create the background canvas here so the space scenes still run */
+addEventListener("load", () => {
+  if (document.getElementById("bg") || !window.BGFX) return;
+  const cv = document.createElement("canvas"); cv.id = "bg"; cv.style.cssText = "position:fixed;inset:0;z-index:-1;pointer-events:none"; document.body.prepend(cv);
+  const c = cv.getContext("2d"), fit = () => { cv.width = innerWidth; cv.height = innerHeight; }; fit(); addEventListener("resize", fit);
+  (function loop() { c.clearRect(0, 0, cv.width, cv.height); if (BGFX.mode) BGFX.draw(c, cv.width, cv.height); requestAnimationFrame(loop); })();
+});
+</script>
+</body>
+</html>

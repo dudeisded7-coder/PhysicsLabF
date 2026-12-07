@@ -1,0 +1,39 @@
+/* PhysicsLab pro layer styles. Load AFTER style.css */
+h1{background-image:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent));background-size:200% 100%;animation:rise .7s both,shine 7s linear infinite}
+@keyframes shine{to{background-position:200% 0}}
+.card{position:relative}.card>*{position:relative;z-index:1}
+.card::before{content:"";position:absolute;inset:0;z-index:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(380px circle at var(--mx,50%) var(--my,-20%),rgba(76,141,255,.14),transparent 60%)}
+.card:hover::before{opacity:1}
+.btn,[role=tab]{position:relative;overflow:hidden}
+.rip{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;background:rgba(255,255,255,.45);pointer-events:none;animation:rip .6s ease-out forwards}
+@keyframes rip{to{transform:scale(22);opacity:0}}
+#hud{flex-wrap:wrap}#hud .btn{padding:8px 12px}
+.pill{padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-weight:700;transition:.3s}
+.pill.hot{border-color:var(--accent2);box-shadow:0 0 18px rgba(242,183,5,.35);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+#splash{position:fixed;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;gap:16px;background:var(--bg);transition:opacity .6s,visibility .6s}
+#splash.gone{opacity:0;visibility:hidden}
+#splash h2{margin:0;letter-spacing:.12em;text-transform:uppercase;font-size:1.1rem;color:var(--muted);animation:rise .8s .2s both}
+.atom{position:relative;width:130px;height:130px}
+.atom b{position:absolute;inset:50px;border-radius:50%;background:var(--accent2);box-shadow:0 0 26px var(--accent2)}
+.atom i{position:absolute;inset:0;border:2px solid rgba(76,141,255,.5);border-radius:50%;transform:rotate(var(--r)) scaleY(.38)}
+.atom u{position:absolute;inset:-2px;animation:spin 1.8s linear infinite}
+.atom u::after{content:"";position:absolute;top:-6px;left:calc(50% - 6px);width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+@keyframes spin{to{transform:rotate(360deg)}}
+#toasts{position:fixed;right:16px;bottom:16px;z-index:60;display:grid;gap:10px}
+.toast{display:flex;gap:12px;align-items:center;max-width:300px;padding:12px 16px;border:1px solid var(--line);border-left:4px solid var(--accent2);border-radius:12px;background:var(--panel);box-shadow:var(--shadow);transition:opacity .4s}
+.toast span{font-size:1.7rem}.toast small{display:block;color:var(--muted)}
+#sheet{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:16px;background:rgba(5,10,25,.6);backdrop-filter:blur(6px)}
+#sheet[hidden]{display:none}
+.sheet-card{width:min(640px,100%);max-height:85vh;overflow:auto;padding:22px;border-radius:20px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow)}
+.sheet-top{display:flex;justify-content:space-between;align-items:center}
+#fq{width:100%;margin:12px 0;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.fm{padding:12px 0;border-top:1px solid var(--line)}.fm code{display:block;margin:6px 0;color:var(--accent2);font-weight:600;white-space:pre-wrap}.fm small{color:var(--muted)}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;margin:10px 0}
+.badge{text-align:center;padding:12px 6px;border:1px dashed var(--line);border-radius:14px;filter:grayscale(1);opacity:.5}
+.badge.on{filter:none;opacity:1;border:1px solid var(--accent2);background:rgba(242,183,5,.08)}
+.badge span{display:block;font-size:1.8rem}.badge small{color:var(--muted)}
+.grid .mask{border-style:dashed}.grid .mask b{color:var(--accent2);letter-spacing:.3em}
+.mini{padding:4px 11px;font-size:.85rem}.mini.on{background:var(--accent);border-color:var(--accent);color:#fff}
+#spd{align-items:center;margin:0 0 6px}#spd small{color:var(--muted)}
+#dlg{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:16px;background:rgba(5,10,25,.6);backdrop-filter:blur(6px)}#dlg[hidden]{display:none}
