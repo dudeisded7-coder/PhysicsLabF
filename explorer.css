@@ -1,0 +1,67 @@
+/* PhysicsLab projectile explorer: final CSS (topics removed, search kept). Self-contained, no site variables needed. */
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap");
+body.pe-standalone{margin:0;background:#060a16}
+.pe-page{max-width:1160px;margin:0 auto;padding:16px 16px 56px}
+#physics-explorer{--pe-ink:#e9eefb;--pe-mut:#8b9ac0;--pe-panel:#0e1730;--pe-line:#1f2d52;--pe-ice:#7dd3fc;--pe-coral:#ff7a59;--pe-gold:#ffd166;
+  color:var(--pe-ink);font:16px/1.5 "Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:radial-gradient(900px 400px at 15% -10%,rgba(125,211,252,.10),transparent 60%),radial-gradient(700px 380px at 100% 0,rgba(255,122,89,.08),transparent 60%)}
+#physics-explorer *{box-sizing:border-box}
+#physics-explorer h2{margin:18px 0 2px;font-size:clamp(1.8rem,4.5vw,2.8rem);font-weight:700;letter-spacing:-.02em;line-height:1.1}
+#physics-explorer h3{margin:0 0 12px;font-size:1rem;font-weight:700}
+#physics-explorer p{margin:0 0 18px;color:var(--pe-mut)}
+
+/* search */
+.pe-search{position:sticky;top:8px;z-index:20}
+#physics-explorer input[type=search]{width:100%;padding:13px 16px 13px 44px;border-radius:14px;border:1px solid var(--pe-line);color:var(--pe-ink);font:inherit;
+  background:#0a1226 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%238b9ac0' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='m13 13 4 4'/%3E%3C/svg%3E") 15px center no-repeat;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#physics-explorer input[type=search]:focus{outline:2px solid var(--pe-ice);outline-offset:2px}
+.pe-search-results:not([hidden]){position:absolute;top:calc(100% + 6px);left:0;right:0;display:grid;gap:2px;padding:6px;border:1px solid var(--pe-line);border-radius:14px;background:#0b1328;box-shadow:0 18px 40px rgba(0,0,0,.6)}
+.home-search-result{display:flex;justify-content:space-between;gap:12px;width:100%;padding:10px 12px;border:0;border-radius:9px;background:transparent;color:var(--pe-ink,#e9eefb);font:inherit;text-align:left;cursor:pointer}
+.home-search-result:hover,.home-search-result:focus-visible,.home-search-result.pe-first{background:rgba(125,211,252,.12);outline:none}
+.home-search-result small,.home-search-empty{color:#8b9ac0}.home-search-empty{padding:10px 12px}
+
+/* stage */
+.pe-stage{position:relative;border:1px solid var(--pe-line);border-radius:22px;overflow:hidden;background:#070d1f;box-shadow:0 30px 70px rgba(0,0,0,.5)}
+.pe-canvas{display:block;width:100%;height:460px}
+.pe-hud{position:absolute;top:14px;left:14px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.pe-hud div{padding:7px 12px;border-radius:12px;background:rgba(7,13,31,.72);border:1px solid var(--pe-line);backdrop-filter:blur(6px);font-variant-numeric:tabular-nums}
+.pe-hud small{display:block;color:var(--pe-mut);font-size:.7rem;line-height:1.1}.pe-hud b{font-size:1.15rem}
+.pe-legend{position:absolute;right:14px;top:14px;display:flex;gap:14px;font-size:.8rem;color:var(--pe-mut);pointer-events:none}
+.pe-legend i{display:inline-block;width:20px;height:4px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.pe-bar{display:flex;gap:8px;flex-wrap:wrap;padding:12px 14px;border-top:1px solid var(--pe-line);background:#0a1126}
+
+/* buttons */
+.pe-btn{font:inherit;font-weight:500;cursor:pointer;color:var(--pe-ink,#e9eefb);background:#16224a;border:1px solid var(--pe-line,#1f2d52);padding:9px 18px;border-radius:11px;transition:background .15s,transform .1s}
+.pe-btn:hover{background:#1d2c5e}.pe-btn:active{transform:scale(.97)}
+.pe-btn-primary{background:linear-gradient(135deg,#7dd3fc,#4fa8ff);color:#04101f;border:0;font-weight:700;box-shadow:0 0 24px rgba(125,211,252,.35)}
+.pe-btn-primary:hover{background:linear-gradient(135deg,#9be0ff,#6bb8ff)}
+.pe-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* control panels */
+.pe-panels{display:grid;gap:14px;margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.pe-panel{padding:16px;border:1px solid var(--pe-line);border-radius:18px;background:linear-gradient(180deg,#0f1832,#0b1228);display:grid;gap:12px;align-content:start}
+.pe-panel h3{margin:0}
+#physics-explorer label{display:flex;justify-content:space-between;gap:10px;color:var(--pe-mut);font-size:.88rem}
+#physics-explorer label b{color:var(--pe-ink);font-variant-numeric:tabular-nums;font-weight:500}
+#physics-explorer label.pe-field{flex-direction:column;gap:6px}
+#physics-explorer label.pe-check{justify-content:flex-start;align-items:center;color:var(--pe-ink)}
+#physics-explorer select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--pe-line);background:#0a1226;color:var(--pe-ink);font:inherit}
+#physics-explorer input[type=checkbox]{accent-color:#7dd3fc;width:18px;height:18px}
+#physics-explorer input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:9px;margin:2px 0 4px;cursor:pointer;
+  background:linear-gradient(90deg,var(--pe-ice) var(--p,50%),#1b274d var(--p,50%))}
+#physics-explorer input[type=range]:disabled{opacity:.35}
+#physics-explorer input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--pe-ice);box-shadow:0 0 12px rgba(125,211,252,.6)}
+#physics-explorer input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--pe-ice)}
+#physics-explorer select:focus-visible,#physics-explorer input[type=range]:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+/* results */
+.pe-results{display:grid;gap:10px;margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.pe-stat{padding:12px 14px;border:1px solid var(--pe-line);border-radius:14px;background:#0b1329;border-left:3px solid var(--pe-ice)}
+.pe-stat:nth-child(2n){border-left-color:var(--pe-coral)}.pe-stat:nth-child(3n){border-left-color:var(--pe-gold)}
+.pe-stat small{display:block;color:var(--pe-mut);font-size:.78rem}
+.pe-stat b{font-size:1.35rem;font-weight:700;font-variant-numeric:tabular-nums}
+.pe-flash{animation:pe-flash 1.3s ease-out}
+@keyframes pe-flash{0%,60%{box-shadow:0 0 0 3px #fff,0 0 30px #7dd3fc}100%{box-shadow:0 0 0 0 transparent}}
+.pe-note{margin-top:14px;font-size:.82rem;color:var(--pe-mut)}
+@media(max-width:560px){.pe-canvas{height:340px}.pe-legend{display:none}}
+@media(prefers-reduced-motion:reduce){.pe-flash{animation:none}}

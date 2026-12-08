@@ -142,16 +142,20 @@ let topics = [], quiz = [], id = null, sim = null, p = {}, r = {}, revealed = fa
 function boot() {
   topics = DATA.topics; quiz = DATA.quiz;
   $("#tabs").innerHTML = topics.map(t => `<button role="tab" data-id="${t.id}">${t.title}</button>`).join("") +
-    '<button role="tab" data-id="quiz">Quiz</button><button role="tab" data-id="progress">Progress</button>';
+    '<button role="tab" data-id="quiz">Quiz</button><button role="tab" data-id="progress">Progress</button><button role="tab" data-id="explorer">Projectile explorer</button><button role="tab" data-id="topics">Topics</button>';
   $("#tabs").onclick = e => e.target.dataset.id && show(e.target.dataset.id);
   show(topics[0].id);
   requestAnimationFrame(loop);
 }
 
 function show(x) {
+  if ((id === "explorer" || id === "topics") && typeof window.unmountPhysicsPage === "function") window.unmountPhysicsPage();
+  document.querySelector(".wrap").classList.toggle("explorer-active", x === "explorer");
   id = x; sim = SIMS[x] || null;
   document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.id === x));
-  if (sim) simView(topics.find(t => t.id === x)); else if (x === "quiz") quizView(); else progressView();
+  if (x === "explorer") window.renderPhysicsExplorer();
+  else if (x === "topics") window.renderPhysicsTopics();
+  else if (sim) simView(topics.find(t => t.id === x)); else if (x === "quiz") quizView(); else progressView();
   anime({targets: "#view", opacity: [0, 1], translateY: [14, 0], duration: 350, easing: "easeOutCubic"});
 }
 

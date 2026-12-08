@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhysicsLab – Projectile Explorer</title>
+<link rel="stylesheet" href="explorer.css">
+</head>
+<body class="pe-standalone">
+<main class="pe-page" id="physics-explorer">
+
+  <div class="pe-search">
+    <input id="pe-q" type="search" placeholder="Search physics topics, formulas or keywords… (press /)" autocomplete="off" aria-label="Search physics topics">
+    <div class="pe-search-results" id="pe-results" hidden></div>
+  </div>
+
+  <h2 class="pe-heading">Physics<span>Lab</span></h2>
+  <p>Projectile explorer: a real flight through air, next to the ideal textbook path.</p>
+
+  <section class="pe-hero" id="pe-hero">
+    <div class="pe-card">
+      <canvas class="pe-canvas" id="pe-canvas" aria-label="Projectile motion simulation"></canvas>
+      <div class="pe-legend"><i style="background:#ff4fa0"></i>Real flight<i style="background:#35c2ff"></i>Ideal vacuum</div>
+      <div class="pe-stats">
+        <div class="pe-stat"><small>Time</small><b id="o-time">0 s</b></div>
+        <div class="pe-stat"><small>Range</small><b id="o-range">–</b></div>
+        <div class="pe-stat"><small>Max height</small><b id="o-hmax">–</b></div>
+        <div class="pe-stat"><small>Impact speed</small><b id="o-vimp">–</b></div>
+        <div class="pe-stat"><small>Range lost to air</small><b id="o-loss">–</b></div>
+        <div class="pe-stat"><small>Energy lost to air</small><b id="o-energy">–</b></div>
+        <div class="pe-stat"><small>Terminal speed</small><b id="o-vt">–</b></div>
+        <div class="pe-stat"><small>Drag coeff. at launch</small><b id="o-cd">–</b></div>
+      </div>
+    </div>
+
+    <div class="pe-card pe-controls">
+      <label class="pe-field">World<select id="pe-world">
+        <option value="earth">Earth (9.81 m/s², air)</option><option value="moon">Moon (1.62 m/s², no air)</option>
+        <option value="mars">Mars (3.71 m/s², thin air)</option><option value="titan">Titan (1.35 m/s², dense air)</option></select></label>
+      <label class="pe-field">Object<select id="pe-obj"><option value="">Custom</option><option value="base">Baseball</option>
+        <option value="soccer">Soccer ball</option><option value="golf">Golf ball (backspin)</option>
+        <option value="tennis">Tennis ball</option><option value="cannon">Cannonball</option></select></label>
+      <label>Launch speed <b id="pe-speed-v"></b></label><input id="pe-speed" type="range" min="5" max="120" value="60" data-unit=" m/s">
+      <label>Angle <b id="pe-angle-v"></b></label><input id="pe-angle" type="range" min="5" max="85" value="45" data-unit="°">
+      <label>Launch height <b id="pe-height-v"></b></label><input id="pe-height" type="range" min="0" max="50" value="0" data-unit=" m">
+      <label>Mass <b id="pe-mass-v"></b></label><input id="pe-mass" type="range" min="0.04" max="10" step="0.005" value="0.45" data-unit=" kg">
+      <label>Diameter <b id="pe-dia-v"></b></label><input id="pe-dia" type="range" min="2" max="40" step="0.1" value="22" data-unit=" cm">
+      <label class="pe-check"><input id="pe-auto" type="checkbox" checked> Auto drag coefficient (Reynolds number)</label>
+      <label>Drag coefficient Cd <b id="pe-cd-v"></b></label><input id="pe-cd" type="range" min="0.05" max="1.2" step="0.01" value="0.47" disabled>
+      <label>Wind (+ tailwind, − headwind) <b id="pe-wind-v"></b></label><input id="pe-wind" type="range" min="-30" max="30" value="0" data-unit=" m/s">
+      <label>Backspin <b id="pe-spin-v"></b></label><input id="pe-spin" type="range" min="0" max="4000" step="100" value="0" data-unit=" rpm">
+      <div class="pe-row"><button class="pe-btn pe-btn-primary" id="pe-go">Launch</button><button class="pe-btn" id="pe-pause">Pause</button><button class="pe-btn" id="pe-rate">Speed 1×</button></div>
+      <div class="pe-kbd">RK4 integration. Drag ½ρCdA·v² uses speed relative to the wind. Air density falls with altitude. Cd follows the Reynolds number of a smooth sphere (Morrison fit). Backspin adds Magnus lift.</div>
+    </div>
+  </section>
+
+  <section id="physics-topics">
+    <h2 id="pe-topics-title">Topics</h2>
+    <p>Search above, or pick a category.</p>
+    <div class="pe-chips" id="pe-chips"></div>
+    <div class="pe-grid" id="pe-grid"></div>
+    <div class="pe-none" id="pe-none">No topics match that search. Try “energy”, “wave” or “circuit”.</div>
+  </section>
+</main>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const num = id => +$('pe-' + id).value;
+
+/* ---------- physics ---------- */
+const WORLDS = {
+  earth:{g:9.81,rho:1.225,H:8500,mu:1.81e-5},
+  moon:{g:1.62,rho:0,H:1,mu:1},
+  mars:{g:3.71,rho:0.020,H:11100,mu:1.1e-5},
+  titan:{g:1.35,rho:5.3,H:21000,mu:6e-6}
+};
+const OBJECTS = {
+  base:{mass:0.145,dia:7.4,cd:0.35,spin:0,speed:42,angle:35},
+  soccer:{mass:0.43,dia:22,cd:0.25,spin:0,speed:28,angle:40},
+  golf:{mass:0.046,dia:4.3,cd:0.25,spin:2500,speed:70,angle:12},
+  tennis:{mass:0.057,dia:6.7,cd:0.55,spin:0,speed:45,angle:18},
+  cannon:{mass:5.4,dia:11,cd:0.47,spin:0,speed:120,angle:40}
+};
+// Drag coefficient of a smooth sphere vs Reynolds number (Morrison 2013)
+function cdRe(Re){
+  Re = Math.max(Re, 1);
+  const x = Re/5, y = Re/263000, z = Re/1e6;
+  return 24/Re + 2.6*x/(1+x**1.52) + 0.411*y**-7.94/(1+y**-8) + 0.25*z/(1+z);
+}
+function simulate(p, air){
+  const th = p.angle*Math.PI/180, r = p.dia/200, A = Math.PI*r*r, om = p.spin*Math.PI/30;
+  const f = s => {
+    const rho = air ? p.rho*Math.exp(-Math.max(s[1],0)/p.H) : 0;
+    const rx = s[2]-p.wind, ry = s[3], sp = Math.hypot(rx,ry) || 1e-9;
+    const cd = p.auto ? cdRe(rho*sp*2*r/p.mu) : p.cd, k = 0.5*rho*cd*A/p.mass;
+    let ax = -k*sp*rx, ay = -p.g - k*sp*ry;
+    if (rho && om){ const L = 0.5*rho*A*sp/p.mass/(2+sp/(r*om)); ax -= L*ry; ay += L*rx; }
+    return [s[2],s[3],ax,ay];
+  };
+  const step = (s,d,h) => s.map((x,i) => x+d[i]*h);
+  let s = [0,p.height,p.speed*Math.cos(th),p.speed*Math.sin(th)], t = 0, dt = 0.01;
+  const pts = [[0,s[0],s[1],s[2],s[3]]]; let hmax = s[1], hx = 0, ht = 0;
+  while (t < 900){
+    const k1=f(s), k2=f(step(s,k1,dt/2)), k3=f(step(s,k2,dt/2)), k4=f(step(s,k3,dt));
+    const n = s.map((x,i) => x + dt/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i]));
+    t += dt;
+    if (n[1] < 0){
+      const q = s[1]/(s[1]-n[1]), e = s.map((x,i) => x+(n[i]-x)*q);
+      pts.push([t-dt+dt*q,e[0],0,e[2],e[3]]); break;
+    }
+    s = n;
+    if (s[1] > hmax){ hmax = s[1]; hx = s[0]; ht = t; }
+    pts.push([t,s[0],s[1],s[2],s[3]]);
+  }
+  const e = pts[pts.length-1];
+  return {pts, range:e[1], T:e[0], hmax, hx, ht, vi:Math.hypot(e[3],e[4])};
+}
+
+/* ---------- state + readouts ---------- */
+let P, real, ideal, T = 0, playing = true, mult = 1, last = 0;
+const fmt = x => x >= 1000 ? (x/1000).toFixed(2)+' km' : x.toFixed(1)+' m';
+
+function read(){
+  const w = WORLDS[$('pe-world').value];
+  const auto = $('pe-auto').checked;
+  $('pe-cd').disabled = auto;
+  P = {g:w.g,rho:w.rho,H:w.H,mu:w.mu,speed:num('speed'),angle:num('angle'),height:num('height'),mass:num('mass'),
+       dia:num('dia'),cd:num('cd'),wind:num('wind'),spin:num('spin'),auto};
+  document.querySelectorAll('#pe-hero input[type=range]').forEach(el => {
+    const out = $(el.id+'-v'); if (out) out.textContent = (el.id==='pe-wind'&&el.value>0?'+':'')+el.value+(el.dataset.unit||'');
+  });
+  $('pe-cd-v').textContent = auto ? 'auto' : P.cd;
+  real = simulate(P,true); ideal = simulate(P,false);
+
+  const D = P.dia/100, A = Math.PI*(D/2)**2;
+  const cdAt = v => auto ? cdRe(P.rho*v*D/P.mu) : P.cd;
+  let vt = 30; for (let i=0;i<8 && P.rho>0;i++) vt = Math.sqrt(2*P.mass*P.g/(P.rho*cdAt(vt)*A));
+  $('o-range').textContent = fmt(real.range);
+  $('o-hmax').textContent = fmt(real.hmax);
+  $('o-vimp').textContent = real.vi.toFixed(1)+' m/s';
+  $('o-loss').textContent = ideal.range>0 ? Math.max(0,(1-real.range/ideal.range)*100).toFixed(1)+' %' : '–';
+  $('o-energy').textContent = Math.max(0,(1-real.vi**2/(P.speed**2+2*P.g*P.height))*100).toFixed(0)+' %';
+  $('o-vt').textContent = P.rho>0 ? vt.toFixed(0)+' m/s' : 'no air';
+  $('o-cd').textContent = P.rho>0 ? cdAt(P.speed).toFixed(2) : '–';
+  T = 0;
+}
+
+/* ---------- drawing ---------- */
+const cv = $('pe-canvas'), ctx = cv.getContext('2d');
+function size(){ const r = devicePixelRatio||1; cv.width = cv.clientWidth*r; cv.height = cv.clientHeight*r; ctx.setTransform(r,0,0,r,0,0); }
+const at = (o,t) => t >= o.T ? o.pts[o.pts.length-1] : o.pts[Math.min(o.pts.length-1, Math.floor(t/0.01))];
+function draw(){
+  const w = cv.clientWidth, h = cv.clientHeight, pad = 36;
+  ctx.clearRect(0,0,w,h);
+  const xm = Math.max(real.range,ideal.range,10)*1.08, ym = Math.max(ideal.hmax,real.hmax,5)*1.25;
+  const sc = Math.min((w-pad*2)/xm,(h-pad*1.6)/ym), gy = h-pad*0.8, X = x => pad+x*sc, Y = y => gy-y*sc;
+  ctx.font = '11px system-ui'; ctx.fillStyle = '#8a95b3'; ctx.strokeStyle = 'rgba(138,149,179,.2)';
+  const gridStep = [1,2,5,10,20,50,100,200,500,1000,2000,5000,10000].find(s => s*sc>60) || 10000;
+  for (let x=0; x<=xm; x+=gridStep){ ctx.beginPath(); ctx.moveTo(X(x),gy); ctx.lineTo(X(x),12); ctx.stroke(); ctx.fillText(x>=1000?x/1000+'km':x+'m',X(x)+3,gy+14); }
+  ctx.fillStyle = '#1e2c52'; ctx.fillRect(0,gy,w,h-gy);
+  const trail = (o,col) => { ctx.beginPath(); const lim = Math.min(T,o.T); for (const q of o.pts){ if (q[0]>lim) break; ctx.lineTo(X(q[1]),Y(q[2])); } ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.stroke(); };
+  trail(ideal,'#35c2ff'); trail(real,'#ff4fa0');
+  if (real.ht>0 && T>=real.ht){
+    ctx.beginPath(); ctx.arc(X(real.hx),Y(real.hmax),4,0,7); ctx.strokeStyle = '#3de3a8'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#3de3a8'; ctx.fillText('apex '+real.hmax.toFixed(1)+' m',X(real.hx)+8,Y(real.hmax)-6);
+  }
+  const ball = (o,col) => { const q = at(o,T); ctx.beginPath(); ctx.arc(X(q[1]),Y(q[2]),6,0,7); ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 14; ctx.fill(); ctx.shadowBlur = 0; return q; };
+  ball(ideal,'#35c2ff'); const q = ball(real,'#ff4fa0');
+  if (T<real.T){ ctx.strokeStyle = '#3de3a8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(q[1]),Y(q[2])); ctx.lineTo(X(q[1])+q[3]*0.5,Y(q[2])-q[4]*0.5); ctx.stroke(); }
+  ctx.fillStyle = '#e8ecf8'; ctx.fillText('Speed '+Math.hypot(q[3],q[4]).toFixed(1)+' m/s',12,18);
+  if (P.wind) ctx.fillText('Wind '+(P.wind>0?'→ ':'← ')+Math.abs(P.wind)+' m/s',12,34);
+  $('o-time').textContent = Math.min(T,real.T).toFixed(2)+' s';
+}
+function loop(ts){
+  const dt = Math.min(0.05,(ts-last)/1000); last = ts;
+  if (playing){ const total = Math.max(real.T,ideal.T); T += dt*mult*Math.max(1,total/6); if (T>total+1.2) T = 0; }
+  draw(); requestAnimationFrame(loop);
+}
+
+/* ---------- controls ---------- */
+['world','speed','angle','height','mass','dia','cd','wind','spin','auto'].forEach(id => $('pe-'+id).addEventListener('input',read));
+['mass','dia','spin'].forEach(id => $('pe-'+id).addEventListener('input',() => { $('pe-obj').value = ''; }));
+$('pe-cd').addEventListener('input',() => { $('pe-obj').value = ''; });
+$('pe-obj').addEventListener('change',() => {
+  const o = OBJECTS[$('pe-obj').value]; if (!o) return;
+  for (const k in o) $('pe-'+k).value = o[k];
+  $('pe-auto').checked = false; read();
+});
+$('pe-go').onclick = () => { T = 0; playing = true; $('pe-pause').textContent = 'Pause'; };
+$('pe-pause').onclick = () => { playing = !playing; $('pe-pause').textContent = playing ? 'Pause' : 'Resume'; };
+$('pe-rate').onclick = () => { mult = mult===1 ? 0.25 : mult===0.25 ? 2 : 1; $('pe-rate').textContent = 'Speed '+(mult===0.25?'¼':mult)+'×'; };
+addEventListener('resize',size);
+
+/* ---------- topics + search ---------- */
+const TOPICS = [
+["Kinematics","Mechanics","Position, velocity and acceleration for motion along a line.","v = u + at","velocity speed acceleration displacement"],
+["Projectile motion","Mechanics","Motion under gravity, with or without air drag. Try the explorer above.","R = v²sin2θ / g","range angle trajectory launch"],
+["Newton’s laws","Mechanics","Force, mass and acceleration, plus action and reaction.","F = ma","force inertia mass"],
+["Friction","Mechanics","The resistive force between surfaces in contact.","f = μN","surface grip slide"],
+["Circular motion","Mechanics","Why objects moving in circles need a centripetal force.","a = v² / r","centripetal orbit rotation"],
+["Work and energy","Energy","Energy transferred by a force, and how kinetic and potential energy trade off.","KE = ½mv²","joule power kinetic potential"],
+["Momentum and collisions","Mechanics","Momentum is conserved when no outside force acts.","p = mv","impulse elastic crash"],
+["Gravitation","Gravity","Every mass attracts every other mass.","F = Gm₁m₂ / r²","newton planet orbit weight"],
+["Simple harmonic motion","Waves","Springs and pendulums swing back and forth at a steady rhythm.","T = 2π√(m/k)","spring pendulum oscillation"],
+["Waves and sound","Waves","Wavelength, frequency and speed of a wave.","v = fλ","frequency pitch echo"],
+["Light and optics","Optics","Reflection, refraction and lenses.","n₁sinθ₁ = n₂sinθ₂","mirror lens snell refraction"],
+["Ohm’s law","Electricity","How voltage, current and resistance relate.","V = IR","current voltage resistor"],
+["Electric circuits","Electricity","Series and parallel networks of components.","R = R₁ + R₂","battery bulb series parallel"],
+["Electrostatics","Electricity","Forces between electric charges.","F = kq₁q₂ / r²","coulomb charge field"],
+["Magnetism","Electricity","Magnetic fields and the force on moving charges.","F = qvB","magnet field induction"],
+["Heat and thermodynamics","Heat","Temperature, heat transfer and the laws of energy flow.","Q = mcΔT","temperature entropy specific heat"],
+["Fluids and pressure","Matter","Pressure, buoyancy and flow in liquids and gases.","P = ρgh","buoyancy archimedes density"],
+["Relativity","Modern","Space and time change at speeds near light.","E = mc²","einstein time dilation speed of light"],
+["Quantum basics","Modern","Light and matter come in discrete packets.","E = hf","photon planck wave particle"]
+];
+const CATS = ['All', ...new Set(TOPICS.map(t => t[1]))];
+let cat = 'All';
+const q = $('pe-q'), box = $('pe-results');
+const hit = (t,s) => !s || t.join(' ').toLowerCase().includes(s);
+const mark = (s,k) => { const i = k ? s.toLowerCase().indexOf(k) : -1; return i<0 ? s : s.slice(0,i)+'<mark>'+s.slice(i,i+k.length)+'</mark>'+s.slice(i+k.length); };
+
+function render(){
+  const k = q.value.trim().toLowerCase();
+  const list = TOPICS.filter(t => (cat==='All'||t[1]===cat) && hit(t,k));
+  $('pe-grid').innerHTML = list.map(t => `<div class="pe-card pe-topic" data-n="${t[0]}"><div class="pe-tag">${t[1]}</div><h3>${mark(t[0],k)}</h3><p>${t[2]}</p><code>${t[3]}</code></div>`).join('');
+  $('pe-none').style.display = list.length ? 'none' : 'block';
+  $('pe-chips').innerHTML = CATS.map(c => `<button class="pe-btn pe-chip${c===cat?' pe-chip-on':''}">${c}</button>`).join('');
+  $('pe-chips').querySelectorAll('button').forEach(b => b.onclick = () => { cat = b.textContent; render(); });
+  $('pe-grid').querySelectorAll('.pe-topic').forEach(c => c.onclick = () => { if (c.dataset.n==='Projectile motion') $('pe-hero').scrollIntoView({behavior:'smooth'}); });
+}
+function suggest(){
+  const k = q.value.trim().toLowerCase();
+  if (!k){ box.hidden = true; return; }
+  const m = TOPICS.filter(t => hit(t,k)).slice(0,6);
+  box.innerHTML = m.length ? m.map(t => `<button class="home-search-result" data-n="${t[0]}">${t[0]}<small>${t[1]}</small></button>`).join('') : '<div class="home-search-empty">No matching topics</div>';
+  box.hidden = false;
+  box.querySelectorAll('button').forEach(b => b.onclick = () => {
+    q.value = b.dataset.n; cat = 'All'; render(); box.hidden = true;
+    (b.dataset.n==='Projectile motion' ? $('pe-hero') : $('pe-topics-title')).scrollIntoView({behavior:'smooth'});
+  });
+}
+q.addEventListener('input',() => { render(); suggest(); });
+q.addEventListener('keydown',e => { if (e.key==='Escape') box.hidden = true; if (e.key==='Enter'){ box.hidden = true; $('pe-topics-title').scrollIntoView({behavior:'smooth'}); } });
+document.addEventListener('click',e => { if (!e.target.closest('.pe-search')) box.hidden = true; });
+addEventListener('keydown',e => { if (e.key==='/' && document.activeElement!==q){ e.preventDefault(); q.focus(); } });
+
+size(); read(); render(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

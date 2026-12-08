@@ -5,6 +5,7 @@
 <title>PhysicsLab</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="pro.css">
+<link rel="stylesheet" href="physicslab.css">
 <style>#tabs{scrollbar-width:thin;scrollbar-color:#3a4a7a transparent}#tabs::-webkit-scrollbar{height:8px}#tabs::-webkit-scrollbar-track{background:transparent}#tabs::-webkit-scrollbar-thumb{background:#3a4a7a;border-radius:8px}#tabs::-webkit-scrollbar-button{display:none}</style>
 <script>
 /* shows a red note at the bottom-left if a script or file fails to load or crashes */
@@ -18,6 +19,11 @@ addEventListener("error", e => { const t = e.target, u = t && (t.src || t.href),
     <div><h1>PhysicsLab</h1><p>Predict first, then test it. Eighteen advanced physics labs, a quiz and a progress tracker.</p></div>
     <div id="hud"></div>
   </header>
+  <div id="home-search" class="home-search" role="search">
+    <label for="home-topic-search">Find a physics topic</label>
+    <input id="home-topic-search" type="search" placeholder="Search topics, formulas, or keywords…" autocomplete="off" aria-controls="home-search-results" aria-expanded="false">
+    <div id="home-search-results" aria-live="polite" hidden></div>
+  </div>
   <nav id="tabs" role="tablist" aria-label="Labs"></nav>
   <main id="view">Loading…</main>
   <footer>PhysicsLab · Progress is saved on this device · ← → switch labs · Enter tests your guess</footer>
@@ -27,6 +33,7 @@ addEventListener("error", e => { const t = e.target, u = t && (t.src || t.href),
 <script src="auth.js"></script>
 <script src="labs2.js"></script>
 <script src="labs3.js"></script>
+<script src="physicslab.js"></script>
 <script src="app.js"></script>
 <script src="extras.js"></script>
 <script src="pro.js"></script>

@@ -6,6 +6,7 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const STEPS = [
   {t: "Welcome to PhysicsLab 👋", x: "Learn physics by doing: predict what will happen, then run the experiment to find out. This quick tour takes about 30 seconds."},
   {sel: () => [$("#tabs")], t: "Eighteen labs, one click away", x: "Pick any experiment: slopes, waves, circuits, orbits and more. Scroll the bar sideways to see them all."},
+  {sel: () => [$("#home-topic-search")], t: "Search physics topics", x: "Search topics, formulas, or keywords right from the start page. Pick a match or press Enter to open the Explorer with matching results."},
   {sel: () => [$("#cv"), $("#spd")], t: "Watch it happen", x: "Every lab is a live simulation that follows real physics formulas. Use the speed buttons to pause it or slow it down."},
   {sel: () => [...$$("#view input[type=range]").map(i => i.closest("label")), $("#out")], t: "Change it, watch the numbers", x: "Drag a slider and the simulation and the numbers update instantly. See the “?” tile? That is the answer to your question, hidden until you test."},
   {sel: () => [$('#view label[for="guess"]'), $("#guess"), $("#test") && $("#test").parentElement], t: "Predict first, then test it", x: "Type your prediction and press Test it. Stuck? Press 💡 Hint. Right answers earn XP and build your streak."},
