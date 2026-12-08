@@ -3,6 +3,15 @@
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;font:16px/1.6 Inter,system-ui,sans-serif;color:var(--ink);background:radial-gradient(1100px 560px at 15% -10%,rgba(76,141,255,.2),transparent),var(--bg);transition:background .4s,color .4s}
 .wrap{max-width:920px;margin:0 auto;padding:28px 16px 64px}
+.topic-search{position:relative;z-index:10;margin:16px 0 0}
+.topic-search label{display:block;margin:0 0 5px;color:var(--muted);font-size:.9rem;font-weight:600}
+#topic-search-input{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font:inherit}
+#topic-search-input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.topic-search-results:not([hidden]){position:absolute;top:100%;left:0;right:0;display:grid;gap:4px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:var(--shadow)}
+.topic-search-result{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.topic-search-result:hover,.topic-search-result:focus-visible{background:rgba(127,150,200,.14);outline:none}
+.topic-search-result small,.topic-search-empty{color:var(--muted)}
+.topic-search-empty{padding:9px 10px}
 header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;animation:rise .7s both}
 h1{margin:0;font-size:2.2rem;letter-spacing:-.02em;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
 header p{margin:4px 0 0;color:var(--muted);max-width:480px}

@@ -141,6 +141,69 @@ let topics = [], quiz = [], id = null, sim = null, p = {}, r = {}, revealed = fa
 
 function boot() {
   topics = DATA.topics; quiz = DATA.quiz;
+  const search = $("#topic-search-input"), results = $("#topic-search-results");
+  const findMatches = () => {
+    const query = search.value.trim().toLowerCase();
+    return query ? topics.filter(t => (t.title + " " + t.formula + " " + t.text).toLowerCase().includes(query)) : [];
+  };
+  const renderSearch = () => {
+    const matches = findMatches();
+    results.replaceChildren();
+    if (!search.value.trim()) {
+      results.hidden = true;
+      search.setAttribute("aria-expanded", "false");
+      return;
+    }
+    if (!matches.length) {
+      const empty = document.createElement("div");
+      empty.className = "topic-search-empty";
+      empty.textContent = "No matching physics topics.";
+      results.append(empty);
+    } else {
+      matches.slice(0, 8).forEach(t => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "topic-search-result";
+        const title = document.createElement("span");
+        title.textContent = t.title;
+        const formula = document.createElement("small");
+        formula.textContent = t.formula;
+        button.append(title, formula);
+        button.addEventListener("click", () => {
+          results.hidden = true;
+          search.setAttribute("aria-expanded", "false");
+          show(t.id);
+        });
+        results.append(button);
+      });
+    }
+    results.hidden = false;
+    search.setAttribute("aria-expanded", "true");
+  };
+  search.addEventListener("input", renderSearch);
+  search.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      results.hidden = true;
+      search.setAttribute("aria-expanded", "false");
+    } else if (e.key === "Enter") {
+      const first = findMatches()[0];
+      if (first) {
+        e.preventDefault();
+        results.hidden = true;
+        search.setAttribute("aria-expanded", "false");
+        show(first.id);
+      }
+    } else if (e.key === "ArrowDown") {
+      const first = results.querySelector("button");
+      if (first) { e.preventDefault(); first.focus(); }
+    }
+  });
+  document.addEventListener("click", e => {
+    if (!e.target.closest(".topic-search")) {
+      results.hidden = true;
+      search.setAttribute("aria-expanded", "false");
+    }
+  });
   $("#tabs").innerHTML = topics.map(t => `<button role="tab" data-id="${t.id}">${t.title}</button>`).join("") +
     '<button role="tab" data-id="quiz">Quiz</button><button role="tab" data-id="progress">Progress</button>';
   $("#tabs").onclick = e => e.target.dataset.id && show(e.target.dataset.id);

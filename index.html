@@ -18,6 +18,11 @@ addEventListener("error", e => { const t = e.target, u = t && (t.src || t.href),
     <div><h1>PhysicsLab</h1><p>Predict first, then test it. Eighteen advanced physics labs, a quiz and a progress tracker.</p></div>
     <div id="hud"></div>
   </header>
+  <div class="topic-search" role="search">
+    <label for="topic-search-input">Search concepts and chapters</label>
+    <input id="topic-search-input" type="search" placeholder="Search concepts, chapters, formulas, or keywords…" autocomplete="off" aria-controls="topic-search-results" aria-expanded="false">
+    <div id="topic-search-results" class="topic-search-results" aria-live="polite" hidden></div>
+  </div>
   <nav id="tabs" role="tablist" aria-label="Labs"></nav>
   <main id="view">Loading…</main>
   <footer>PhysicsLab · Progress is saved on this device · ← → switch labs · Enter tests your guess</footer>

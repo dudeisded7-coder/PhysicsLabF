@@ -5,6 +5,7 @@ const ls = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const STEPS = [
   {t: "Welcome to PhysicsLab 👋", x: "Learn physics by doing: predict what will happen, then run the experiment to find out. This quick tour takes about 30 seconds."},
+  {sel: () => [$("#topic-search-input")], t: "Find a concept or chapter", x: "Search concepts, chapters, formulas, or keywords. Choose a result to open that lab."},
   {sel: () => [$("#tabs")], t: "Eighteen labs, one click away", x: "Pick any experiment: slopes, waves, circuits, orbits and more. Scroll the bar sideways to see them all."},
   {sel: () => [$("#cv"), $("#spd")], t: "Watch it happen", x: "Every lab is a live simulation that follows real physics formulas. Use the speed buttons to pause it or slow it down."},
   {sel: () => [...$$("#view input[type=range]").map(i => i.closest("label")), $("#out")], t: "Change it, watch the numbers", x: "Drag a slider and the simulation and the numbers update instantly. See the “?” tile? That is the answer to your question, hidden until you test."},
