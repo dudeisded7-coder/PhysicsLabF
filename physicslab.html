@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PhysicsLab</title>
+<meta name="claude:search" content="PhysicsLab is an interactive physics page. A realistic projectile simulator uses RK4 integration, quadratic air drag and different planets, compared against the ideal vacuum path. Below it, a searchable grid of physics topics with formulas. Dark neon lab look.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f4f6fb;--surface:#fff;--ink:#12182b;--mute:#5b647d;--line:#dde2ee;--a:#0a7cff;--b:#e0267a;--c:#0f9d6b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0e1a;--surface:#121829;--ink:#e8ecf8;--mute:#8a95b3;--line:#232b45;--a:#35c2ff;--b:#ff4fa0;--c:#3de3a8}}
+:root[data-theme="dark"]{--bg:#0a0e1a;--surface:#121829;--ink:#e8ecf8;--mute:#8a95b3;--line:#232b45;--a:#35c2ff;--b:#ff4fa0;--c:#3de3a8}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:clamp(1.6rem,4vw,2.4rem);margin:0}h1 span{color:var(--a)}
+.sub{color:var(--mute);margin:4px 0 18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
+.hero{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:900px){.hero{grid-template-columns:2fr 1fr}}
+canvas{width:100%;height:340px;display:block;border-radius:12px;background:linear-gradient(#0b1226,#16213f)}
+.ctl{display:grid;gap:10px}
+label{font-size:.85rem;color:var(--mute);display:flex;justify-content:space-between}
+label b{color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--a)}
+select,input[type=search]{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 14px;border-radius:10px}
+button.p{background:var(--a);color:#04101f;border-color:var(--a);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:12px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.stat small{color:var(--mute);display:block;font-size:.75rem}.stat b{font-size:1.05rem;font-variant-numeric:tabular-nums}
+.leg{font-size:.8rem;color:var(--mute);margin-top:8px}.leg i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin:0 4px 0 10px;border-radius:2px}
+h2{margin:36px 0 10px;font-size:1.4rem;scroll-margin-top:80px}
+.search{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:10px 0;margin-bottom:8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px}
+.chip{padding:5px 12px;border-radius:99px;font-size:.85rem}.chip.on{background:var(--b);border-color:var(--b);color:#fff}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.t{cursor:pointer;transition:transform .15s,border-color .15s}.t:hover{transform:translateY(-3px);border-color:var(--a)}
+.t h3{margin:0 0 4px;font-size:1.02rem}.t p{margin:0;color:var(--mute);font-size:.88rem}
+.t code{display:block;margin-top:8px;color:var(--c);font-size:.85rem;overflow-x:auto;white-space:nowrap}
+.tag{font-size:.7rem;color:var(--b);text-transform:uppercase;letter-spacing:.06em}
+mark{background:var(--a);color:#04101f;border-radius:3px;padding:0 2px}
+#none{display:none;text-align:center;color:var(--mute);padding:30px}
+.kbd{font-size:.75rem;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<div class="search">
+  <input id="q" type="search" placeholder="Search physics topics, formulas or keywords… (press /)" autocomplete="off" aria-label="Search physics topics">
+</div>
+<h1>Physics<span>Lab</span></h1>
+<p class="sub">Hero simulation: a projectile flying through real air, next to the ideal textbook path.</p>
+
+<section class="hero" id="hero">
+  <div class="card">
+    <canvas id="cv" aria-label="Projectile motion simulation"></canvas>
+    <div class="leg"><i style="background:#ff4fa0"></i>With air drag<i style="background:#35c2ff"></i>Ideal vacuum</div>
+    <div class="stats">
+      <div class="stat"><small>Time</small><b id="sT">0 s</b></div>
+      <div class="stat"><small>Range (drag)</small><b id="sR">–</b></div>
+      <div class="stat"><small>Max height</small><b id="sH">–</b></div>
+      <div class="stat"><small>Impact speed</small><b id="sV">–</b></div>
+      <div class="stat"><small>Range lost to drag</small><b id="sL">–</b></div>
+    </div>
+  </div>
+  <div class="card ctl">
+    <label>World<select id="world"><option value="earth">Earth (9.81 m/s², air)</option><option value="moon">Moon (1.62 m/s², no air)</option><option value="mars">Mars (3.71 m/s², thin air)</option><option value="titan">Titan (1.35 m/s², dense air)</option></select></label>
+    <label>Launch speed <b id="vv"></b></label><input id="v" type="range" min="5" max="120" value="60">
+    <label>Angle <b id="av"></b></label><input id="a" type="range" min="5" max="85" value="45">
+    <label>Launch height <b id="hv"></b></label><input id="h" type="range" min="0" max="50" value="0">
+    <label>Mass <b id="mv"></b></label><input id="m" type="range" min="0.05" max="10" step="0.05" value="0.45">
+    <label>Diameter <b id="dv"></b></label><input id="d" type="range" min="2" max="40" value="22">
+    <label>Drag coefficient Cd <b id="cv2"></b></label><input id="cd" type="range" min="0.05" max="1.2" step="0.01" value="0.47">
+    <div class="row"><button class="p" id="go">Launch</button><button id="pause">Pause</button><button id="spd">Speed 1×</button></div>
+    <div class="kbd">Model: RK4 integration, F = ½ρCdA·v², ρ depends on the world.</div>
+  </div>
+</section>
+
+<h2 id="topics">Topics</h2>
+<div class="chips" id="chips"></div>
+<div class="grid" id="grid"></div>
+<div id="none">No topics match that search. Try “energy”, “wave” or “circuit”.</div>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const W={earth:{g:9.81,rho:1.225},moon:{g:1.62,rho:0},mars:{g:3.71,rho:0.020},titan:{g:1.35,rho:5.3}};
+let P,drag,vac,T=0,playing=true,mult=1,last=0;
+
+function sim(p,useDrag){
+  const th=p.a*Math.PI/180,A=Math.PI*(p.d/200)**2,k=useDrag?0.5*p.rho*p.cd*A/p.m:0;
+  const f=s=>{const sp=Math.hypot(s[2],s[3]);return[s[2],s[3],-k*sp*s[2],-p.g-k*sp*s[3]]};
+  const ad=(s,d,h)=>s.map((x,i)=>x+d[i]*h);
+  let s=[0,p.h,p.v*Math.cos(th),p.v*Math.sin(th)],t=0,dt=0.01,out=[[0,s[0],s[1],s[2],s[3]]],hmax=s[1];
+  while(t<900){
+    const k1=f(s),k2=f(ad(s,k1,dt/2)),k3=f(ad(s,k2,dt/2)),k4=f(ad(s,k3,dt));
+    const n=s.map((x,i)=>x+dt/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i]));
+    t+=dt;
+    if(n[1]<0){const r=s[1]/(s[1]-n[1]);const e=s.map((x,i)=>x+(n[i]-x)*r);out.push([t-dt+dt*r,e[0],0,e[2],e[3]]);break}
+    s=n;hmax=Math.max(hmax,s[1]);out.push([t,s[0],s[1],s[2],s[3]]);
+  }
+  const e=out[out.length-1];
+  return{pts:out,range:e[1],T:e[0],hmax,vi:Math.hypot(e[3],e[4])};
+}
+function read(){
+  const w=W[$('world').value];
+  P={g:w.g,rho:w.rho,v:+$('v').value,a:+$('a').value,h:+$('h').value,m:+$('m').value,d:+$('d').value,cd:+$('cd').value};
+  $('vv').textContent=P.v+' m/s';$('av').textContent=P.a+'°';$('hv').textContent=P.h+' m';
+  $('mv').textContent=P.m+' kg';$('dv').textContent=P.d+' cm';$('cv2').textContent=P.cd;
+  drag=sim(P,true);vac=sim(P,false);
+  const f=x=>x>=1000?(x/1000).toFixed(2)+' km':x.toFixed(1)+' m';
+  $('sR').textContent=f(drag.range);$('sH').textContent=f(drag.hmax);$('sV').textContent=drag.vi.toFixed(1)+' m/s';
+  $('sL').textContent=vac.range>0?Math.max(0,(1-drag.range/vac.range)*100).toFixed(1)+' %':'–';
+  T=0;
+}
+const cv=$('cv'),ctx=cv.getContext('2d');
+function size(){const r=devicePixelRatio||1;cv.width=cv.clientWidth*r;cv.height=cv.clientHeight*r;ctx.setTransform(r,0,0,r,0,0)}
+function at(o,t){const p=o.pts;if(t>=o.T)return p[p.length-1];let i=Math.min(p.length-1,Math.floor(t/0.01));return p[i]}
+function draw(){
+  const w=cv.clientWidth,h=cv.clientHeight,pad=36;
+  ctx.clearRect(0,0,w,h);
+  const xm=Math.max(drag.range,vac.range,10)*1.08,ym=Math.max(vac.hmax,drag.hmax,5)*1.25;
+  const sc=Math.min((w-pad*2)/xm,(h-pad*1.6)/ym),gy=h-pad*0.8,X=x=>pad+x*sc,Y=y=>gy-y*sc;
+  ctx.font='11px system-ui';ctx.fillStyle='#8a95b3';ctx.strokeStyle='rgba(138,149,179,.2)';
+  const step=[1,2,5,10,20,50,100,200,500,1000,2000,5000,10000].find(s=>s*sc>60)||10000;
+  for(let x=0;x<=xm;x+=step){ctx.beginPath();ctx.moveTo(X(x),gy);ctx.lineTo(X(x),12);ctx.stroke();ctx.fillText(x>=1000?x/1000+'km':x+'m',X(x)+3,gy+14)}
+  ctx.fillStyle='#1e2c52';ctx.fillRect(0,gy,w,h-gy);
+  const trail=(o,col)=>{ctx.beginPath();const lim=Math.min(T,o.T);for(const q of o.pts){if(q[0]>lim)break;ctx.lineTo(X(q[1]),Y(q[2]))}ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.stroke()};
+  trail(vac,'#35c2ff');trail(drag,'#ff4fa0');
+  const ball=(o,col)=>{const q=at(o,T);ctx.beginPath();ctx.arc(X(q[1]),Y(q[2]),6,0,7);ctx.fillStyle=col;ctx.shadowColor=col;ctx.shadowBlur=14;ctx.fill();ctx.shadowBlur=0;return q};
+  ball(vac,'#35c2ff');const q=ball(drag,'#ff4fa0');
+  if(T<drag.T){const s=Math.hypot(q[3],q[4]);ctx.strokeStyle='#3de3a8';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X(q[1]),Y(q[2]));ctx.lineTo(X(q[1])+q[3]*0.5,Y(q[2])-q[4]*0.5);ctx.stroke()}
+  ctx.fillStyle='#e8ecf8';ctx.fillText('Speed '+Math.hypot(q[3],q[4]).toFixed(1)+' m/s',12,18);
+  $('sT').textContent=Math.min(T,drag.T).toFixed(2)+' s';
+}
+function loop(ts){
+  const dt=Math.min(0.05,(ts-last)/1000);last=ts;
+  if(playing){const total=Math.max(drag.T,vac.T);T+=dt*mult*Math.max(1,total/6);if(T>total+1.2)T=0}
+  draw();requestAnimationFrame(loop);
+}
+['world','v','a','h','m','d','cd'].forEach(i=>$(i).addEventListener('input',read));
+$('go').onclick=()=>{T=0;playing=true;$('pause').textContent='Pause'};
+$('pause').onclick=()=>{playing=!playing;$('pause').textContent=playing?'Pause':'Resume'};
+$('spd').onclick=()=>{mult=mult===1?0.25:mult===0.25?2:1;$('spd').textContent='Speed '+(mult===0.25?'¼':mult)+'×'};
+addEventListener('resize',size);
+
+const TOP=[
+["Kinematics","Mechanics","Position, velocity and acceleration for motion along a line.","v = u + at","velocity speed acceleration displacement"],
+["Projectile motion","Mechanics","Motion under gravity, with or without air drag. See the hero simulation above.","R = v²sin2θ / g","range angle trajectory launch"],
+["Newton’s laws","Mechanics","Force, mass and acceleration, plus action and reaction.","F = ma","force inertia mass"],
+["Friction","Mechanics","The resistive force between surfaces in contact.","f = μN","surface grip slide"],
+["Circular motion","Mechanics","Why objects moving in circles need a centripetal force.","a = v² / r","centripetal orbit rotation"],
+["Work and energy","Energy","Energy transferred by a force, and how kinetic and potential energy trade off.","KE = ½mv²","joule power kinetic potential"],
+["Momentum and collisions","Mechanics","Momentum is conserved when no outside force acts.","p = mv","impulse elastic crash"],
+["Gravitation","Gravity","Every mass attracts every other mass.","F = Gm₁m₂ / r²","newton planet orbit weight"],
+["Simple harmonic motion","Waves","Springs and pendulums swing back and forth at a steady rhythm.","T = 2π√(m/k)","spring pendulum oscillation"],
+["Waves and sound","Waves","Wavelength, frequency and speed of a wave.","v = fλ","frequency pitch echo"],
+["Light and optics","Optics","Reflection, refraction and lenses.","n₁sinθ₁ = n₂sinθ₂","mirror lens snell refraction"],
+["Ohm’s law","Electricity","How voltage, current and resistance relate.","V = IR","current voltage resistor"],
+["Electric circuits","Electricity","Series and parallel networks of components.","R = R₁ + R₂","battery bulb series parallel"],
+["Electrostatics","Electricity","Forces between electric charges.","F = kq₁q₂ / r²","coulomb charge field"],
+["Magnetism","Electricity","Magnetic fields and the force on moving charges.","F = qvB","magnet field induction"],
+["Heat and thermodynamics","Heat","Temperature, heat transfer and the laws of energy flow.","Q = mcΔT","temperature entropy specific heat"],
+["Fluids and pressure","Matter","Pressure, buoyancy and flow in liquids and gases.","P = ρgh","buoyancy archimedes density"],
+["Relativity","Modern","Space and time change at speeds near light.","E = mc²","einstein time dilation speed of light"],
+["Quantum basics","Modern","Light and matter come in discrete packets.","E = hf","photon planck wave particle"]
+];
+let cat='All';
+const cats=['All',...new Set(TOP.map(t=>t[1]))];
+function hl(s,q){if(!q)return s;const i=s.toLowerCase().indexOf(q);return i<0?s:s.slice(0,i)+'<mark>'+s.slice(i,i+q.length)+'</mark>'+s.slice(i+q.length)}
+function render(){
+  const q=$('q').value.trim().toLowerCase();
+  const list=TOP.filter(t=>(cat==='All'||t[1]===cat)&&(!q||t.join(' ').toLowerCase().includes(q)));
+  $('grid').innerHTML=list.map(t=>`<div class="card t" data-n="${t[0]}"><div class="tag">${t[1]}</div><h3>${hl(t[0],q)}</h3><p>${t[2]}</p><code>${t[3]}</code></div>`).join('');
+  $('none').style.display=list.length?'none':'block';
+  $('chips').innerHTML=cats.map(c=>`<button class="chip${c===cat?' on':''}">${c}</button>`).join('');
+  document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{cat=b.textContent;render()});
+  document.querySelectorAll('.t').forEach(c=>c.onclick=()=>{if(c.dataset.n==='Projectile motion')$('hero').scrollIntoView()});
+}
+$('q').addEventListener('input',()=>{render();if($('q').value.trim())$('topics').scrollIntoView()});
+addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement!==$('q')){e.preventDefault();$('q').focus()}});
+size();read();render();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
